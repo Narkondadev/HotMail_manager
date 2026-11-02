@@ -891,4 +891,12 @@ app.delete('/api/accounts/:email', authenticateAdmin, async (req, res) => {
 });
 app.listen(PORT, () => {
     console.log(`Server running on http://localhost:${PORT}`);
+    // Start Telegram Bot alongside Express server if token is configured
+    if (process.env.TELEGRAM_BOT_TOKEN) {
+        try {
+            require('./telegram-bot');
+        } catch (err) {
+            console.error('Failed to start Telegram bot:', err.message);
+        }
+    }
 });
