@@ -168,7 +168,7 @@ export default function App() {
   const [securityOtp, setSecurityOtp] = useState('');
   const [clientHotmail, setClientHotmail] = useState('');
   const [clientOtp, setClientOtp] = useState('');
-  const [userFilterMode, setUserFilterMode] = useState('Manual');
+  const [userFilterMode, setUserFilterMode] = useState('');
   const [clientVerified, setClientVerified] = useState(false);
   const [clientShareInfo, setClientShareInfo] = useState(null);
   const [clientCustomerInfo, setClientCustomerInfo] = useState(null);
@@ -429,8 +429,17 @@ export default function App() {
     }
   };
 
-  const handleClientLogin = async (e) => {
-    e.preventDefault();
+  const handleClientLogin = async (e, modeOverride) => {
+    if (e && e.preventDefault) e.preventDefault();
+    const activeMode = modeOverride || userFilterMode || 'Manual';
+    if (!clientHotmail.trim()) {
+      setClientError('Please enter your Hotmail address first.');
+      return;
+    }
+    if (activeMode === 'Manual' && !clientOtp.trim()) {
+      setClientError('Please enter your 6-Digit OTP / Subject Code.');
+      return;
+    }
     setClientLoading(true);
     setClientError('');
     try {
@@ -439,9 +448,9 @@ export default function App() {
         const unlockPayload = {
           customerOtp: securityOtp.trim(),
           hotmailEmail: clientHotmail.trim(),
-          ...(userFilterMode === 'Manual'
+          ...(activeMode === 'Manual'
             ? { shareOtp: clientOtp.trim() }
-            : { filterType: userFilterMode })
+            : { filterType: activeMode })
         };
         const custRes = await fetch(`${API_URL}/api/customers/unlock-inbox`, {
           method: 'POST',
@@ -642,82 +651,97 @@ export default function App() {
               <Mail size={32} color="var(--accent)" />
             </div>
             <h1 style={{ fontSize: '1.5rem', marginBottom: '10px', color: 'var(--text-main)', fontWeight: '700' }}>User Portal</h1>
-            <p style={{ color: 'var(--text-muted)', marginBottom: '18px', fontSize: '0.9rem' }}>
-              Welcome {clientCustomerInfo?.name}! {userFilterMode === 'Manual' ? 'Enter your Hotmail address and OTP code to unlock your inbox.' : `Enter your Hotmail address to view ${userFilterMode} emails.`}
+            <p style={{ color: 'var(--text-muted)', marginBottom: '20px', fontSize: '0.9rem' }}>
+              Welcome {clientCustomerInfo?.name}! Enter your Hotmail address and choose an option below.
             </p>
 
-            <div style={{ display: 'flex', flexWrap: 'wrap', justifyContent: 'center', gap: '8px', marginBottom: '20px' }}>
-              {['Sign-in code', 'Household', '6-digit code', 'Manual'].map((mode) => {
-                const isActive = userFilterMode === mode;
-                return (
-                  <button
-                    key={mode}
-                    type="button"
-                    onClick={() => {
-                      setUserFilterMode(mode);
-                      setClientError('');
-                    }}
-                    style={{
-                      padding: '7px 12px',
-                      borderRadius: '999px',
-                      fontSize: '0.8rem',
-                      fontWeight: 600,
-                      cursor: 'pointer',
-                      border: `1px solid ${isActive ? 'var(--accent)' : 'var(--border)'}`,
-                      backgroundColor: isActive ? 'var(--accent)' : 'var(--bg-main)',
-                      color: isActive ? 'white' : 'var(--text-muted)',
-                      transition: 'all 0.15s ease'
-                    }}
-                  >
-                    {mode}
-                  </button>
-                );
-              })}
-            </div>
-
             <form onSubmit={handleClientLogin}>
-              <div style={{ marginBottom: '15px' }}>
+              <div style={{ marginBottom: '18px' }}>
                 <input
                   type="email"
                   placeholder="Enter Hotmail Address"
                   value={clientHotmail}
-                  onChange={(e) => setClientHotmail(e.target.value)}
+                  onChange={(e) => {
+                    setClientHotmail(e.target.value);
+                    if (clientError) setClientError('');
+                  }}
                   required
                   style={{ width: '100%', padding: '12px', borderRadius: '8px', border: '1px solid var(--border)', fontSize: '1rem', outline: 'none', backgroundColor: 'var(--bg-main)', boxSizing: 'border-box' }}
                 />
               </div>
-              {userFilterMode === 'Manual' && (
-                <div style={{ marginBottom: '20px' }}>
-                  <input
-                    type="text"
-                    placeholder="Enter 6-Digit OTP / Subject Code"
-                    value={clientOtp}
-                    onChange={(e) => setClientOtp(e.target.value)}
-                    required
-                    style={{ width: '100%', padding: '12px', borderRadius: '8px', border: '1px solid var(--border)', fontSize: '1rem', outline: 'none', backgroundColor: 'var(--bg-main)', letterSpacing: '1px', textAlign: 'center', fontWeight: 'bold', boxSizing: 'border-box' }}
-                  />
-                </div>
-              )}
-              {clientError && <div style={{ color: 'var(--danger)', fontSize: '0.85rem', marginBottom: '20px' }}>{clientError}</div>}
 
-              <button
-                type="submit"
-                disabled={clientLoading || !clientHotmail || (userFilterMode === 'Manual' && !clientOtp)}
-                style={{ width: '100%', padding: '14px', backgroundColor: 'var(--accent)', color: 'white', border: 'none', borderRadius: '8px', fontSize: '1rem', fontWeight: '600', cursor: clientLoading ? 'not-allowed' : 'pointer', opacity: clientLoading ? 0.7 : 1 }}
-              >
-                {clientLoading ? 'Verifying...' : 'Unlock Inbox'}
-              </button>
+              <div style={{ display: 'flex', flexWrap: 'wrap', justifyContent: 'center', gap: '8px', marginBottom: '20px' }}>
+                {['Sign-in code', 'Household', '6-digit code', 'Manual'].map((mode) => {
+                  const isActive = userFilterMode === mode;
+                  return (
+                    <button
+                      key={mode}
+                      type="button"
+                      disabled={clientLoading}
+                      onClick={() => {
+                        setUserFilterMode(mode);
+                        setClientError('');
+                        if (mode !== 'Manual') {
+                          handleClientLogin(null, mode);
+                        }
+                      }}
+                      style={{
+                        padding: '8px 14px',
+                        borderRadius: '999px',
+                        fontSize: '0.82rem',
+                        fontWeight: 600,
+                        cursor: clientLoading ? 'not-allowed' : 'pointer',
+                        border: `1px solid ${isActive ? 'var(--accent)' : 'var(--border)'}`,
+                        backgroundColor: isActive ? 'var(--accent)' : 'var(--bg-main)',
+                        color: isActive ? 'white' : 'var(--text-muted)',
+                        opacity: clientLoading ? 0.7 : 1,
+                        transition: 'all 0.15s ease'
+                      }}
+                    >
+                      {clientLoading && isActive && mode !== 'Manual' ? 'Loading...' : mode}
+                    </button>
+                  );
+                })}
+              </div>
+
+              {userFilterMode === 'Manual' && (
+                <>
+                  <div style={{ marginBottom: '20px' }}>
+                    <input
+                      type="text"
+                      placeholder="Enter 6-Digit OTP / Subject Code"
+                      value={clientOtp}
+                      onChange={(e) => setClientOtp(e.target.value)}
+                      required
+                      style={{ width: '100%', padding: '12px', borderRadius: '8px', border: '1px solid var(--border)', fontSize: '1rem', outline: 'none', backgroundColor: 'var(--bg-main)', letterSpacing: '1px', textAlign: 'center', fontWeight: 'bold', boxSizing: 'border-box' }}
+                    />
+                  </div>
+                  <button
+                    type="submit"
+                    disabled={clientLoading || !clientHotmail || !clientOtp}
+                    style={{ width: '100%', padding: '14px', backgroundColor: 'var(--accent)', color: 'white', border: 'none', borderRadius: '8px', fontSize: '1rem', fontWeight: '600', cursor: clientLoading ? 'not-allowed' : 'pointer', opacity: clientLoading ? 0.7 : 1 }}
+                  >
+                    {clientLoading ? 'Verifying...' : 'Unlock Inbox'}
+                  </button>
+                </>
+              )}
+
+              {clientError && <div style={{ color: 'var(--danger)', fontSize: '0.85rem', marginTop: '14px' }}>{clientError}</div>}
             </form>
           </div>
         </div>
       );
     }
 
-    const clientLogout = () => {
-      setIsSecurityVerified(false); setSecurityOtp('');
-      setClientVerified(false); setClientShareInfo(null);
-      setClientCustomerInfo(null); setClientAssignedHotmails([]);
-      setClientHotmail(''); setClientOtp(''); setUserFilterMode('Manual'); setSelectedClientEmail(null);
+    const clientBackToPortal = () => {
+      setClientVerified(false);
+      setClientShareInfo(null);
+      setClientEmails([]);
+      setClientHotmail('');
+      setClientOtp('');
+      setUserFilterMode('');
+      setSelectedClientEmail(null);
+      setClientError('');
     };
 
     return (
@@ -730,11 +754,11 @@ export default function App() {
               <span>{clientCustomerInfo ? clientCustomerInfo.name : 'Shared Inbox'}</span>
             </div>
             <button
-              onClick={clientLogout}
-              title="Exit portal"
+              onClick={clientBackToPortal}
+              title="Back to User Portal"
               style={{ background: 'none', border: 'none', color: 'var(--text-muted)', cursor: 'pointer', display: 'flex', alignItems: 'center', gap: '4px', fontSize: '0.82rem', fontWeight: '600', padding: '6px 10px', borderRadius: '8px', transition: 'background 0.15s' }}
             >
-              <LogOut size={15} /> Exit
+              <ArrowLeft size={15} /> Back
             </button>
           </div>
 
