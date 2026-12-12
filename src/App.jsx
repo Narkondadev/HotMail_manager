@@ -429,14 +429,15 @@ export default function App() {
     }
   };
 
-  const handleClientLogin = async (e, modeOverride) => {
+  const handleClientLogin = async (e, modeOverride, otpOverride) => {
     if (e && e.preventDefault) e.preventDefault();
     const activeMode = modeOverride || userFilterMode || 'Manual';
+    const activeOtp = (otpOverride !== undefined ? otpOverride : clientOtp).trim();
     if (!clientHotmail.trim()) {
       setClientError('Please enter your Hotmail address first.');
       return;
     }
-    if (activeMode === 'Manual' && !clientOtp.trim()) {
+    if (activeMode === 'Manual' && !activeOtp) {
       setClientError('Please enter your 6-Digit OTP / Subject Code.');
       return;
     }
@@ -449,7 +450,7 @@ export default function App() {
           customerOtp: securityOtp.trim(),
           hotmailEmail: clientHotmail.trim(),
           ...(activeMode === 'Manual'
-            ? { shareOtp: clientOtp.trim() }
+            ? { shareOtp: activeOtp }
             : { filterType: activeMode })
         };
         const custRes = await fetch(`${API_URL}/api/customers/unlock-inbox`, {
@@ -723,25 +724,27 @@ export default function App() {
               </div>
 
               {userFilterMode === 'Manual' && (
-                <>
-                  <div style={{ marginBottom: '20px' }}>
-                    <input
-                      type="text"
-                      placeholder="Enter 6-Digit OTP / Subject Code"
-                      value={clientOtp}
-                      onChange={(e) => setClientOtp(e.target.value)}
-                      required
-                      style={{ width: '100%', padding: '12px', borderRadius: '8px', border: '1px solid var(--border)', fontSize: '1rem', outline: 'none', backgroundColor: 'var(--bg-main)', letterSpacing: '1px', textAlign: 'center', fontWeight: 'bold', boxSizing: 'border-box' }}
-                    />
-                  </div>
-                  <button
-                    type="submit"
-                    disabled={clientLoading || !clientHotmail || !clientOtp}
-                    style={{ width: '100%', padding: '14px', backgroundColor: 'var(--accent)', color: 'white', border: 'none', borderRadius: '8px', fontSize: '1rem', fontWeight: '600', cursor: clientLoading ? 'not-allowed' : 'pointer', opacity: clientLoading ? 0.7 : 1 }}
-                  >
-                    {clientLoading ? 'Verifying...' : 'Unlock Inbox'}
-                  </button>
-                </>
+                <div style={{ marginBottom: '12px' }}>
+                  <input
+                    type="text"
+                    placeholder="Enter 6-Digit OTP / Subject Code"
+                    value={clientOtp}
+                    onChange={(e) => {
+                      const val = e.target.value;
+                      setClientOtp(val);
+                      if (clientError) setClientError('');
+                      if (val.trim().length === 6 && clientHotmail.trim() && !clientLoading) {
+                        handleClientLogin(null, 'Manual', val);
+                      }
+                    }}
+                    disabled={clientLoading}
+                    required
+                    style={{ width: '100%', padding: '12px', borderRadius: '8px', border: '1px solid var(--border)', fontSize: '1rem', outline: 'none', backgroundColor: 'var(--bg-main)', letterSpacing: '1px', textAlign: 'center', fontWeight: 'bold', boxSizing: 'border-box' }}
+                  />
+                  {clientLoading && (
+                    <div style={{ color: 'var(--accent)', fontSize: '0.82rem', marginTop: '8px', fontWeight: 600 }}>Verifying...</div>
+                  )}
+                </div>
               )}
 
               {clientError && <div style={{ color: 'var(--danger)', fontSize: '0.85rem', marginTop: '14px' }}>{clientError}</div>}
