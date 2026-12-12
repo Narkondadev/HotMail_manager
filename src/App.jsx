@@ -728,6 +728,23 @@ export default function App() {
 
               {clientError && <div style={{ color: 'var(--danger)', fontSize: '0.85rem', marginTop: '14px' }}>{clientError}</div>}
             </form>
+
+            <button
+              type="button"
+              onClick={() => {
+                setIsSecurityVerified(false);
+                setSecurityOtp('');
+                setClientCustomerInfo(null);
+                setClientAssignedHotmails([]);
+                setClientHotmail('');
+                setClientOtp('');
+                setUserFilterMode('');
+                setClientError('');
+              }}
+              style={{ marginTop: '18px', background: 'none', border: 'none', color: 'var(--text-muted)', cursor: 'pointer', display: 'inline-flex', alignItems: 'center', gap: '6px', fontSize: '0.85rem', fontWeight: 500 }}
+            >
+              <ArrowLeft size={15} /> Back
+            </button>
           </div>
         </div>
       );
