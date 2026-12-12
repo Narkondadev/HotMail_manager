@@ -646,7 +646,25 @@ export default function App() {
     if (!clientVerified) {
       return (
         <div className="auth-page-container">
-          <div className="auth-card">
+          <div className="auth-card" style={{ position: 'relative' }}>
+            <div style={{ display: 'flex', justifyContent: 'flex-start', marginBottom: '6px' }}>
+              <button
+                type="button"
+                onClick={() => {
+                  setIsSecurityVerified(false);
+                  setSecurityOtp('');
+                  setClientCustomerInfo(null);
+                  setClientAssignedHotmails([]);
+                  setClientHotmail('');
+                  setClientOtp('');
+                  setUserFilterMode('');
+                  setClientError('');
+                }}
+                style={{ background: 'none', border: 'none', color: 'var(--text-muted)', cursor: 'pointer', display: 'inline-flex', alignItems: 'center', gap: '5px', fontSize: '0.84rem', fontWeight: 600, padding: '4px 0' }}
+              >
+                <ArrowLeft size={15} /> Back
+              </button>
+            </div>
             <div style={{ width: '64px', height: '64px', backgroundColor: 'rgba(16, 185, 129, 0.1)', borderRadius: '50%', display: 'flex', alignItems: 'center', justifyContent: 'center', margin: '0 auto 20px' }}>
               <Mail size={32} color="var(--accent)" />
             </div>
@@ -728,23 +746,6 @@ export default function App() {
 
               {clientError && <div style={{ color: 'var(--danger)', fontSize: '0.85rem', marginTop: '14px' }}>{clientError}</div>}
             </form>
-
-            <button
-              type="button"
-              onClick={() => {
-                setIsSecurityVerified(false);
-                setSecurityOtp('');
-                setClientCustomerInfo(null);
-                setClientAssignedHotmails([]);
-                setClientHotmail('');
-                setClientOtp('');
-                setUserFilterMode('');
-                setClientError('');
-              }}
-              style={{ marginTop: '18px', background: 'none', border: 'none', color: 'var(--text-muted)', cursor: 'pointer', display: 'inline-flex', alignItems: 'center', gap: '6px', fontSize: '0.85rem', fontWeight: 500 }}
-            >
-              <ArrowLeft size={15} /> Back
-            </button>
           </div>
         </div>
       );
