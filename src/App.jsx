@@ -139,6 +139,7 @@ export default function App() {
   const isAdminLoginPath = window.location.pathname === '/login';
   const [showSharePanel, setShowSharePanel] = useState(false);
   const [shareSubject, setShareSubject] = useState('');
+  const [shareExtraFilter, setShareExtraFilter] = useState('');
   const [customOtp, setCustomOtp] = useState('');
   const [shareHotmail, setShareHotmail] = useState('');
   const [shares, setShares] = useState([]);
@@ -167,6 +168,7 @@ export default function App() {
   const [securityOtp, setSecurityOtp] = useState('');
   const [clientHotmail, setClientHotmail] = useState('');
   const [clientOtp, setClientOtp] = useState('');
+  const [userFilterMode, setUserFilterMode] = useState('Manual');
   const [clientVerified, setClientVerified] = useState(false);
   const [clientShareInfo, setClientShareInfo] = useState(null);
   const [clientCustomerInfo, setClientCustomerInfo] = useState(null);
@@ -292,11 +294,13 @@ export default function App() {
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
           subjectQuery: shareSubject,
-          customOtp: customOtp.trim()
+          customOtp: customOtp.trim(),
+          filterTypes: shareExtraFilter ? [shareExtraFilter] : []
         })
       });
       if (response.ok) {
         setShareSubject('');
+        setShareExtraFilter('');
         setCustomOtp('');
         fetchShares();
       }
@@ -432,14 +436,17 @@ export default function App() {
     try {
       // 1. Try Customer Unlock Endpoint if Security Gate was used
       if (clientCustomerInfo && securityOtp) {
+        const unlockPayload = {
+          customerOtp: securityOtp.trim(),
+          shareOtp: clientOtp.trim(),
+          ...(userFilterMode === 'Manual'
+            ? { hotmailEmail: clientHotmail.trim() }
+            : { filterType: userFilterMode })
+        };
         const custRes = await fetch(`${API_URL}/api/customers/unlock-inbox`, {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({
-            customerOtp: securityOtp.trim(),
-            hotmailEmail: clientHotmail.trim(),
-            shareOtp: clientOtp.trim()
-          })
+          body: JSON.stringify(unlockPayload)
         });
         const custData = await custRes.json();
         if (custRes.ok) {
@@ -635,19 +642,52 @@ export default function App() {
               <Mail size={32} color="var(--accent)" />
             </div>
             <h1 style={{ fontSize: '1.5rem', marginBottom: '10px', color: 'var(--text-main)', fontWeight: '700' }}>User Portal</h1>
-            <p style={{ color: 'var(--text-muted)', marginBottom: '25px', fontSize: '0.9rem' }}>Welcome {clientCustomerInfo?.name}! Enter your Hotmail address and OTP code to unlock your inbox.</p>
+            <p style={{ color: 'var(--text-muted)', marginBottom: '18px', fontSize: '0.9rem' }}>
+              Welcome {clientCustomerInfo?.name}! {userFilterMode === 'Manual' ? 'Enter your Hotmail address and OTP code to unlock your inbox.' : `Enter your OTP code to view ${userFilterMode} emails.`}
+            </p>
+
+            <div style={{ display: 'flex', flexWrap: 'wrap', justifyContent: 'center', gap: '8px', marginBottom: '20px' }}>
+              {['Sign-in code', 'Household', '6-digit code', 'Manual'].map((mode) => {
+                const isActive = userFilterMode === mode;
+                return (
+                  <button
+                    key={mode}
+                    type="button"
+                    onClick={() => {
+                      setUserFilterMode(mode);
+                      setClientError('');
+                    }}
+                    style={{
+                      padding: '7px 12px',
+                      borderRadius: '999px',
+                      fontSize: '0.8rem',
+                      fontWeight: 600,
+                      cursor: 'pointer',
+                      border: `1px solid ${isActive ? 'var(--accent)' : 'var(--border)'}`,
+                      backgroundColor: isActive ? 'var(--accent)' : 'var(--bg-main)',
+                      color: isActive ? 'white' : 'var(--text-muted)',
+                      transition: 'all 0.15s ease'
+                    }}
+                  >
+                    {mode}
+                  </button>
+                );
+              })}
+            </div>
 
             <form onSubmit={handleClientLogin}>
-              <div style={{ marginBottom: '15px' }}>
-                <input
-                  type="email"
-                  placeholder="Enter Hotmail Address"
-                  value={clientHotmail}
-                  onChange={(e) => setClientHotmail(e.target.value)}
-                  required
-                  style={{ width: '100%', padding: '12px', borderRadius: '8px', border: '1px solid var(--border)', fontSize: '1rem', outline: 'none', backgroundColor: 'var(--bg-main)', boxSizing: 'border-box' }}
-                />
-              </div>
+              {userFilterMode === 'Manual' && (
+                <div style={{ marginBottom: '15px' }}>
+                  <input
+                    type="email"
+                    placeholder="Enter Hotmail Address"
+                    value={clientHotmail}
+                    onChange={(e) => setClientHotmail(e.target.value)}
+                    required
+                    style={{ width: '100%', padding: '12px', borderRadius: '8px', border: '1px solid var(--border)', fontSize: '1rem', outline: 'none', backgroundColor: 'var(--bg-main)', boxSizing: 'border-box' }}
+                  />
+                </div>
+              )}
               <div style={{ marginBottom: '20px' }}>
                 <input
                   type="text"
@@ -662,7 +702,7 @@ export default function App() {
 
               <button
                 type="submit"
-                disabled={clientLoading || !clientHotmail || !clientOtp}
+                disabled={clientLoading || !clientOtp || (userFilterMode === 'Manual' && !clientHotmail)}
                 style={{ width: '100%', padding: '14px', backgroundColor: 'var(--accent)', color: 'white', border: 'none', borderRadius: '8px', fontSize: '1rem', fontWeight: '600', cursor: clientLoading ? 'not-allowed' : 'pointer', opacity: clientLoading ? 0.7 : 1 }}
               >
                 {clientLoading ? 'Verifying...' : 'Unlock Inbox'}
@@ -677,7 +717,7 @@ export default function App() {
       setIsSecurityVerified(false); setSecurityOtp('');
       setClientVerified(false); setClientShareInfo(null);
       setClientCustomerInfo(null); setClientAssignedHotmails([]);
-      setClientHotmail(''); setClientOtp(''); setSelectedClientEmail(null);
+      setClientHotmail(''); setClientOtp(''); setUserFilterMode('Manual'); setSelectedClientEmail(null);
     };
 
     return (
@@ -1310,6 +1350,36 @@ export default function App() {
               <div style={{ display: 'flex', flexDirection: 'column', gap: '20px' }}>
                 <form onSubmit={handleAddShare}>
                   <div style={{ marginBottom: '15px' }}>
+                    <label style={{ display: 'block', marginBottom: '8px', color: 'var(--text-muted)', fontSize: '0.85rem' }}>Filter Type</label>
+                    <div style={{ display: 'flex', flexWrap: 'wrap', gap: '8px' }}>
+                      {['Sign-in code', 'Household', '6-digit code'].map((filterName) => {
+                        const isActive = shareExtraFilter === filterName;
+                        return (
+                          <button
+                            key={filterName}
+                            type="button"
+                            onClick={() =>
+                              setShareExtraFilter((prev) => (prev === filterName ? '' : filterName))
+                            }
+                            style={{
+                              padding: '7px 12px',
+                              borderRadius: '999px',
+                              fontSize: '0.8rem',
+                              fontWeight: 500,
+                              cursor: 'pointer',
+                              border: `1px solid ${isActive ? 'var(--accent)' : 'var(--border-strong)'}`,
+                              backgroundColor: isActive ? 'var(--accent)' : 'transparent',
+                              color: isActive ? 'white' : 'var(--text-muted)',
+                              transition: 'all 0.15s ease'
+                            }}
+                          >
+                            {filterName}
+                          </button>
+                        );
+                      })}
+                    </div>
+                  </div>
+                  <div style={{ marginBottom: '15px' }}>
                     <label style={{ display: 'block', marginBottom: '8px', color: 'var(--text-muted)', fontSize: '0.85rem' }}>Subject Filter</label>
                     <input
                       type="text"
@@ -1530,6 +1600,11 @@ export default function App() {
                                 <span style={{ fontSize: '0.95rem', color: 'white', backgroundColor: 'var(--accent)', padding: '2px 8px', borderRadius: '6px', fontWeight: 'bold', letterSpacing: '1px' }}>
                                   {share.otp}
                                 </span>
+                                {Array.isArray(share.filterTypes) && share.filterTypes.map((ft) => (
+                                  <span key={ft} style={{ fontSize: '0.72rem', color: 'var(--accent)', backgroundColor: 'rgba(16, 185, 129, 0.1)', border: '1px solid rgba(16, 185, 129, 0.25)', padding: '2px 8px', borderRadius: '999px', fontWeight: '600' }}>
+                                    {ft}
+                                  </span>
+                                ))}
                               </div>
                               <div style={{ display: 'flex', alignItems: 'center', gap: '8px', flexWrap: 'wrap', fontSize: '0.82rem' }}>
                                 <div style={{ display: 'flex', alignItems: 'center', gap: '4px' }}>
