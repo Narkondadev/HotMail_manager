@@ -143,6 +143,7 @@ export default function App() {
   const [customOtp, setCustomOtp] = useState('');
   const [shareHotmail, setShareHotmail] = useState('');
   const [shares, setShares] = useState([]);
+  const [editingShare, setEditingShare] = useState(null);
   const [isAddingShare, setIsAddingShare] = useState(false);
   const [isCheckingHealth, setIsCheckingHealth] = useState(false);
   const [statusFilter, setStatusFilter] = useState('all');
@@ -284,13 +285,33 @@ export default function App() {
     fetchShares();
   }, [isLoggedIn]);
 
+  const handleEditShare = (share) => {
+    setEditingShare(share);
+    setShareSubject(share.subjectQuery || '');
+    setCustomOtp(share.otp || '');
+    setShareExtraFilter(Array.isArray(share.filterTypes) && share.filterTypes.length > 0 ? share.filterTypes[0] : '');
+    setShowSharePanel(true);
+    setShareMobileTab('form');
+  };
+
+  const cancelEditShare = () => {
+    setEditingShare(null);
+    setShareSubject('');
+    setCustomOtp('');
+    setShareExtraFilter('');
+  };
+
   const handleAddShare = async (e) => {
     e.preventDefault();
     if (!shareSubject || !customOtp) return;
     setIsAddingShare(true);
     try {
-      const response = await adminFetch(`${API_URL}/api/shares`, {
-        method: 'POST',
+      const url = editingShare
+        ? `${API_URL}/api/shares/${editingShare._id}`
+        : `${API_URL}/api/shares`;
+      const method = editingShare ? 'PUT' : 'POST';
+      const response = await adminFetch(url, {
+        method,
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
           subjectQuery: shareSubject,
@@ -299,9 +320,7 @@ export default function App() {
         })
       });
       if (response.ok) {
-        setShareSubject('');
-        setShareExtraFilter('');
-        setCustomOtp('');
+        cancelEditShare();
         fetchShares();
       }
     } catch (err) {
@@ -314,6 +333,9 @@ export default function App() {
   const handleDeleteShare = async (id) => {
     try {
       await adminFetch(`${API_URL}/api/shares/${id}`, { method: 'DELETE' });
+      if (editingShare && editingShare._id === id) {
+        cancelEditShare();
+      }
       fetchShares();
     } catch (err) {
       console.error("Delete share error:", err);
@@ -1448,14 +1470,25 @@ export default function App() {
                       required
                     />
                   </div>
-                  <button
-                    type="submit"
-                    className="add-btn"
-                    disabled={isAddingShare || !shareSubject || !customOtp}
-                    style={{ width: '100%', display: 'flex', justifyContent: 'center', backgroundColor: (isAddingShare || !shareSubject || !customOtp) ? 'var(--border-strong)' : 'var(--accent)', color: (isAddingShare || !shareSubject || !customOtp) ? 'var(--text-muted)' : 'white' }}
-                  >
-                    {isAddingShare ? 'Creating...' : 'Create Share OTP'}
-                  </button>
+                  <div style={{ display: 'flex', gap: '8px' }}>
+                    <button
+                      type="submit"
+                      className="add-btn"
+                      disabled={isAddingShare || !shareSubject || !customOtp}
+                      style={{ flex: 1, display: 'flex', justifyContent: 'center', backgroundColor: (isAddingShare || !shareSubject || !customOtp) ? 'var(--border-strong)' : 'var(--accent)', color: (isAddingShare || !shareSubject || !customOtp) ? 'var(--text-muted)' : 'white' }}
+                    >
+                      {isAddingShare ? (editingShare ? 'Updating...' : 'Creating...') : (editingShare ? 'Update Share OTP' : 'Create Share OTP')}
+                    </button>
+                    {editingShare && (
+                      <button
+                        type="button"
+                        onClick={cancelEditShare}
+                        style={{ padding: '10px 14px', borderRadius: '8px', border: '1px solid var(--border-strong)', background: 'transparent', color: 'var(--text-muted)', cursor: 'pointer', fontSize: '0.85rem', fontWeight: 500 }}
+                      >
+                        Cancel
+                      </button>
+                    )}
+                  </div>
                 </form>
               </div>
               <button
@@ -1666,13 +1699,22 @@ export default function App() {
                               </div>
                             </div>
                           </div>
-                          <button
-                            onClick={() => handleDeleteShare(share._id)}
-                            style={{ padding: '5px 8px', backgroundColor: 'var(--bg-dark)', color: 'var(--danger)', border: '1px solid rgba(239, 68, 68, 0.2)', borderRadius: '6px', cursor: 'pointer', display: 'flex', alignItems: 'center', gap: '3px', fontWeight: '500', fontSize: '0.72rem', transition: 'all 0.2s', flexShrink: 0 }}
-                            title="Delete customer share"
-                          >
-                            <Trash2 size={13} /> Stop
-                          </button>
+                          <div style={{ display: 'flex', gap: '6px', flexShrink: 0 }}>
+                            <button
+                              onClick={() => handleEditShare(share)}
+                              style={{ padding: '5px 8px', backgroundColor: 'rgba(16, 185, 129, 0.1)', color: 'var(--accent)', border: '1px solid rgba(16, 185, 129, 0.2)', borderRadius: '6px', cursor: 'pointer', display: 'flex', alignItems: 'center', gap: '3px', fontWeight: '500', fontSize: '0.72rem', transition: 'all 0.2s' }}
+                              title="Edit customer share"
+                            >
+                              <Pencil size={13} /> Edit
+                            </button>
+                            <button
+                              onClick={() => handleDeleteShare(share._id)}
+                              style={{ padding: '5px 8px', backgroundColor: 'var(--bg-dark)', color: 'var(--danger)', border: '1px solid rgba(239, 68, 68, 0.2)', borderRadius: '6px', cursor: 'pointer', display: 'flex', alignItems: 'center', gap: '3px', fontWeight: '500', fontSize: '0.72rem', transition: 'all 0.2s' }}
+                              title="Delete customer share"
+                            >
+                              <Trash2 size={13} /> Stop
+                            </button>
+                          </div>
                         </div>
                       </div>
                     ))}

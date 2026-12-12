@@ -817,6 +817,32 @@ app.post('/api/shares', authenticateAdmin, async (req, res) => {
     }
 });
 
+app.put('/api/shares/:id', authenticateAdmin, async (req, res) => {
+    const { subjectQuery, customOtp, otp: rawOtp, filterTypes } = req.body;
+    const otp = (customOtp || rawOtp || '').trim();
+    if (!subjectQuery || !otp) {
+        return res.status(400).json({ error: 'Missing subjectQuery or OTP code.' });
+    }
+    try {
+        const normalizedFilterTypes = Array.isArray(filterTypes)
+            ? filterTypes.map(f => String(f).trim()).filter(Boolean)
+            : [];
+        const updatedShare = await Share.findByIdAndUpdate(
+            req.params.id,
+            {
+                otp,
+                subjectQuery: subjectQuery.trim(),
+                filterTypes: normalizedFilterTypes
+            },
+            { new: true }
+        );
+        if (!updatedShare) return res.status(404).json({ error: 'Share not found' });
+        res.json(updatedShare);
+    } catch (error) {
+        res.status(500).json({ error: error.message });
+    }
+});
+
 app.delete('/api/shares/:id', authenticateAdmin, async (req, res) => {
     try {
         const share = await Share.findByIdAndDelete(req.params.id);
