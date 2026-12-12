@@ -438,9 +438,9 @@ export default function App() {
       if (clientCustomerInfo && securityOtp) {
         const unlockPayload = {
           customerOtp: securityOtp.trim(),
-          shareOtp: clientOtp.trim(),
+          hotmailEmail: clientHotmail.trim(),
           ...(userFilterMode === 'Manual'
-            ? { hotmailEmail: clientHotmail.trim() }
+            ? { shareOtp: clientOtp.trim() }
             : { filterType: userFilterMode })
         };
         const custRes = await fetch(`${API_URL}/api/customers/unlock-inbox`, {
@@ -643,7 +643,7 @@ export default function App() {
             </div>
             <h1 style={{ fontSize: '1.5rem', marginBottom: '10px', color: 'var(--text-main)', fontWeight: '700' }}>User Portal</h1>
             <p style={{ color: 'var(--text-muted)', marginBottom: '18px', fontSize: '0.9rem' }}>
-              Welcome {clientCustomerInfo?.name}! {userFilterMode === 'Manual' ? 'Enter your Hotmail address and OTP code to unlock your inbox.' : `Enter your OTP code to view ${userFilterMode} emails.`}
+              Welcome {clientCustomerInfo?.name}! {userFilterMode === 'Manual' ? 'Enter your Hotmail address and OTP code to unlock your inbox.' : `Enter your Hotmail address to view ${userFilterMode} emails.`}
             </p>
 
             <div style={{ display: 'flex', flexWrap: 'wrap', justifyContent: 'center', gap: '8px', marginBottom: '20px' }}>
@@ -676,33 +676,33 @@ export default function App() {
             </div>
 
             <form onSubmit={handleClientLogin}>
+              <div style={{ marginBottom: '15px' }}>
+                <input
+                  type="email"
+                  placeholder="Enter Hotmail Address"
+                  value={clientHotmail}
+                  onChange={(e) => setClientHotmail(e.target.value)}
+                  required
+                  style={{ width: '100%', padding: '12px', borderRadius: '8px', border: '1px solid var(--border)', fontSize: '1rem', outline: 'none', backgroundColor: 'var(--bg-main)', boxSizing: 'border-box' }}
+                />
+              </div>
               {userFilterMode === 'Manual' && (
-                <div style={{ marginBottom: '15px' }}>
+                <div style={{ marginBottom: '20px' }}>
                   <input
-                    type="email"
-                    placeholder="Enter Hotmail Address"
-                    value={clientHotmail}
-                    onChange={(e) => setClientHotmail(e.target.value)}
+                    type="text"
+                    placeholder="Enter 6-Digit OTP / Subject Code"
+                    value={clientOtp}
+                    onChange={(e) => setClientOtp(e.target.value)}
                     required
-                    style={{ width: '100%', padding: '12px', borderRadius: '8px', border: '1px solid var(--border)', fontSize: '1rem', outline: 'none', backgroundColor: 'var(--bg-main)', boxSizing: 'border-box' }}
+                    style={{ width: '100%', padding: '12px', borderRadius: '8px', border: '1px solid var(--border)', fontSize: '1rem', outline: 'none', backgroundColor: 'var(--bg-main)', letterSpacing: '1px', textAlign: 'center', fontWeight: 'bold', boxSizing: 'border-box' }}
                   />
                 </div>
               )}
-              <div style={{ marginBottom: '20px' }}>
-                <input
-                  type="text"
-                  placeholder="Enter 6-Digit OTP / Subject Code"
-                  value={clientOtp}
-                  onChange={(e) => setClientOtp(e.target.value)}
-                  required
-                  style={{ width: '100%', padding: '12px', borderRadius: '8px', border: '1px solid var(--border)', fontSize: '1rem', outline: 'none', backgroundColor: 'var(--bg-main)', letterSpacing: '1px', textAlign: 'center', fontWeight: 'bold', boxSizing: 'border-box' }}
-                />
-              </div>
               {clientError && <div style={{ color: 'var(--danger)', fontSize: '0.85rem', marginBottom: '20px' }}>{clientError}</div>}
 
               <button
                 type="submit"
-                disabled={clientLoading || !clientOtp || (userFilterMode === 'Manual' && !clientHotmail)}
+                disabled={clientLoading || !clientHotmail || (userFilterMode === 'Manual' && !clientOtp)}
                 style={{ width: '100%', padding: '14px', backgroundColor: 'var(--accent)', color: 'white', border: 'none', borderRadius: '8px', fontSize: '1rem', fontWeight: '600', cursor: clientLoading ? 'not-allowed' : 'pointer', opacity: clientLoading ? 0.7 : 1 }}
               >
                 {clientLoading ? 'Verifying...' : 'Unlock Inbox'}

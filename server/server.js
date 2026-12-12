@@ -624,112 +624,78 @@ async function fetchMessagesForAccountDoc(accountDoc) {
 
 app.post('/api/customers/unlock-inbox', async (req, res) => {
     const { customerOtp, hotmailEmail, shareOtp, filterType } = req.body;
-    const isPresetMode = Boolean(filterType && FILTER_TYPE_PATTERNS[filterType] && !hotmailEmail);
+    const isPresetMode = Boolean(filterType && FILTER_TYPE_PATTERNS[filterType]);
 
-    if (!customerOtp || !shareOtp || (!hotmailEmail && !isPresetMode)) {
-        return res.status(400).json({ error: 'Customer Access OTP, Hotmail Email, and Share OTP code are required.' });
+    if (!customerOtp || !hotmailEmail || (!isPresetMode && !shareOtp)) {
+        return res.status(400).json({
+            error: isPresetMode
+                ? 'Customer Access OTP and Hotmail Email are required.'
+                : 'Customer Access OTP, Hotmail Email, and Share OTP code are required.'
+        });
     }
     try {
-        // ⚡ SPEED: Run customer lookup + Account + Shares all in parallel
+        // ⚡ SPEED: Run customer lookup + Cache + Shares all in parallel
+        const shareQuery = isPresetMode
+            ? { filterTypes: filterType }
+            : { otp: shareOtp.trim() };
+
         const [customer, , matchingShares] = await Promise.all([
             Customer.findOne({ otp: customerOtp.trim() }),
             warmUpCache(),
-            Share.find({ otp: shareOtp.trim() })
+            Share.find(shareQuery)
         ]);
         if (!customer) {
             return res.status(401).json({ error: 'Invalid Security Access OTP.' });
         }
 
-        // ✅ SECURITY: Reject if shareOtp does not match any active Share in DB
-        if (!matchingShares || matchingShares.length === 0) {
+        // ✅ SECURITY: In Manual mode, reject if shareOtp does not match any active Share in DB
+        if (!isPresetMode && (!matchingShares || matchingShares.length === 0)) {
             return res.status(403).json({ error: 'Invalid or inactive Share OTP. Access denied.' });
         }
 
-        const subjectQueries = matchingShares
+        const normalizedEmail = hotmailEmail.trim().toLowerCase();
+        if (!customer.hotmailEmails.map(e => e.toLowerCase()).includes(normalizedEmail)) {
+            return res.status(403).json({ error: 'Access Denied: This Hotmail address is not assigned to your Customer profile.' });
+        }
+
+        const accountDoc = await Account.findOne({ email: normalizedEmail });
+        if (!accountDoc) {
+            return res.status(404).json({ error: 'Hotmail account not found in system.' });
+        }
+
+        const result = await fetchMessagesForAccountDoc(accountDoc);
+        if (!result.ok) {
+            return res.status(result.status).json({ error: result.error });
+        }
+        const allMessages = result.messages;
+
+        // Apply subject filters in-memory (zero extra API calls)
+        const subjectQueries = (matchingShares || [])
             .map(s => s.subjectQuery.trim().toLowerCase())
             .filter(Boolean);
 
-        let allMessages = [];
-        let targetDisplayEmail = '';
-
-        if (isPresetMode) {
-            const assignedEmails = (customer.hotmailEmails || []).map(e => e.trim().toLowerCase()).filter(Boolean);
-            if (assignedEmails.length === 0) {
-                return res.status(404).json({ error: 'No Hotmail accounts assigned to your Customer profile.' });
-            }
-            const accountDocs = await Account.find({ email: { $in: assignedEmails } });
-            if (accountDocs.length === 0) {
-                return res.status(404).json({ error: 'Hotmail account not found in system.' });
-            }
-            const results = await Promise.all(accountDocs.map(doc => fetchMessagesForAccountDoc(doc)));
-            for (const r of results) {
-                if (r.ok && Array.isArray(r.messages)) {
-                    allMessages.push(...r.messages);
-                }
-            }
-            allMessages.sort((a, b) => new Date(b.receivedDateTime || 0) - new Date(a.receivedDateTime || 0));
-            targetDisplayEmail = `${filterType} (${accountDocs.length} account${accountDocs.length > 1 ? 's' : ''})`;
-        } else {
-            const normalizedEmail = hotmailEmail.trim().toLowerCase();
-            if (!customer.hotmailEmails.map(e => e.toLowerCase()).includes(normalizedEmail)) {
-                return res.status(403).json({ error: 'Access Denied: This Hotmail address is not assigned to your Customer profile.' });
-            }
-
-            const accountDoc = await Account.findOne({ email: normalizedEmail });
-            if (!accountDoc) {
-                return res.status(404).json({ error: 'Hotmail account not found in system.' });
-            }
-
-            const result = await fetchMessagesForAccountDoc(accountDoc);
-            if (!result.ok) {
-                return res.status(result.status).json({ error: result.error });
-            }
-            allMessages = result.messages;
-            targetDisplayEmail = normalizedEmail;
-        }
-
-        // Apply subject filters in-memory (zero extra API calls)
         let filteredMessages = allMessages;
-        const taggedShares = (filterType && FILTER_TYPE_PATTERNS[filterType])
-            ? matchingShares.filter(s => Array.isArray(s.filterTypes) && s.filterTypes.includes(filterType))
-            : [];
-
-        if (taggedShares.length > 0) {
-            const taggedQueries = taggedShares
-                .map(s => s.subjectQuery.trim().toLowerCase())
-                .filter(Boolean);
-            if (taggedQueries.length > 0) {
-                filteredMessages = filteredMessages.filter(m => {
-                    const subLower = (m.subject || '').toLowerCase();
-                    const bodyLower = (m.bodyPreview || '').toLowerCase();
-                    return taggedQueries.some(q => subLower.includes(q) || bodyLower.includes(q));
-                });
-            }
-        } else {
-            if (subjectQueries.length > 0) {
-                filteredMessages = filteredMessages.filter(m => {
-                    const subLower = (m.subject || '').toLowerCase();
-                    const bodyLower = (m.bodyPreview || '').toLowerCase();
-                    return subjectQueries.some(q => subLower.includes(q) || bodyLower.includes(q));
-                });
-            }
-
+        if (subjectQueries.length > 0) {
+            filteredMessages = filteredMessages.filter(m => {
+                const subLower = (m.subject || '').toLowerCase();
+                const bodyLower = (m.bodyPreview || '').toLowerCase();
+                return subjectQueries.some(q => subLower.includes(q) || bodyLower.includes(q));
+            });
+        } else if (isPresetMode) {
             // Fallback preset pattern if no shares are tagged with filterType yet
-            if (filterType && FILTER_TYPE_PATTERNS[filterType]) {
-                const pattern = FILTER_TYPE_PATTERNS[filterType];
-                filteredMessages = filteredMessages.filter(m => {
-                    const combined = `${m.subject || ''} ${m.bodyPreview || ''}`;
-                    return pattern.test(combined);
-                });
-            }
+            const pattern = FILTER_TYPE_PATTERNS[filterType];
+            filteredMessages = filteredMessages.filter(m => {
+                const combined = `${m.subject || ''} ${m.bodyPreview || ''}`;
+                return pattern.test(combined);
+            });
         }
 
         const displayFilter = matchingShares.length > 0
             ? matchingShares.map(s => s.subjectQuery).join(', ')
-            : 'Inbox Feed';
+            : (isPresetMode ? filterType : 'Inbox Feed');
 
         res.json({
-            share: { hotmailEmail: targetDisplayEmail, subjectQuery: displayFilter, otp: shareOtp.trim() },
+            share: { hotmailEmail: normalizedEmail, subjectQuery: displayFilter, otp: (shareOtp || filterType || '').trim() },
             emails: filteredMessages
         });
     } catch (error) {
