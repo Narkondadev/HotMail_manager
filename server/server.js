@@ -622,29 +622,34 @@ async function fetchMessagesForAccountDoc(accountDoc) {
     return { ok: true, messages: allMessages };
 }
 
+const PUBLIC_PRESET_MODES = new Set(['Household', '6-digit code']);
+
 app.post('/api/customers/unlock-inbox', async (req, res) => {
     const { customerOtp, hotmailEmail, shareOtp, filterType } = req.body;
     const isPresetMode = Boolean(filterType && FILTER_TYPE_PATTERNS[filterType]);
+    const isPublicPreset = isPresetMode && PUBLIC_PRESET_MODES.has(filterType);
 
-    if (!customerOtp || !hotmailEmail || (!isPresetMode && !shareOtp)) {
+    if (!hotmailEmail || (!isPublicPreset && !customerOtp) || (!isPresetMode && !shareOtp)) {
         return res.status(400).json({
-            error: isPresetMode
-                ? 'Customer Access OTP and Hotmail Email are required.'
-                : 'Customer Access OTP, Hotmail Email, and Share OTP code are required.'
+            error: isPublicPreset
+                ? 'Hotmail Email is required.'
+                : isPresetMode
+                    ? 'Customer Access OTP and Hotmail Email are required.'
+                    : 'Customer Access OTP, Hotmail Email, and Share OTP code are required.'
         });
     }
     try {
-        // ⚡ SPEED: Run customer lookup + Cache + Shares all in parallel
+        // ⚡ SPEED: Run customer lookup (when required) + Cache + Shares all in parallel
         const shareQuery = isPresetMode
             ? { filterTypes: filterType }
             : { otp: shareOtp.trim() };
 
         const [customer, , matchingShares] = await Promise.all([
-            Customer.findOne({ otp: customerOtp.trim() }),
+            isPublicPreset ? Promise.resolve(null) : Customer.findOne({ otp: customerOtp.trim() }),
             warmUpCache(),
             Share.find(shareQuery)
         ]);
-        if (!customer) {
+        if (!isPublicPreset && !customer) {
             return res.status(401).json({ error: 'Invalid Security Access OTP.' });
         }
 
@@ -654,7 +659,7 @@ app.post('/api/customers/unlock-inbox', async (req, res) => {
         }
 
         const normalizedEmail = hotmailEmail.trim().toLowerCase();
-        if (!customer.hotmailEmails.map(e => e.toLowerCase()).includes(normalizedEmail)) {
+        if (!isPublicPreset && !customer.hotmailEmails.map(e => e.toLowerCase()).includes(normalizedEmail)) {
             return res.status(403).json({ error: 'Access Denied: This Hotmail address is not assigned to your Customer profile.' });
         }
 

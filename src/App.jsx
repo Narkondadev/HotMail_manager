@@ -165,6 +165,7 @@ export default function App() {
   const [customerHotmailSearch, setCustomerHotmailSearch] = useState('');
 
   // Client Portal specific state
+  const [showSecurityGate, setShowSecurityGate] = useState(false);
   const [isSecurityVerified, setIsSecurityVerified] = useState(false);
   const [securityOtp, setSecurityOtp] = useState('');
   const [clientHotmail, setClientHotmail] = useState('');
@@ -426,21 +427,88 @@ export default function App() {
   };
 
   // --- CLIENT PORTAL API ACTIONS ---
+  const unlockClientInbox = async (modeOverride, otpOverride, securityOtpOverride) => {
+    const activeMode = modeOverride || userFilterMode || 'Manual';
+    const activeOtp = (otpOverride !== undefined ? otpOverride : clientOtp).trim();
+    const activeSecurityOtp = (securityOtpOverride !== undefined ? securityOtpOverride : securityOtp).trim();
+    const isPublicPreset = activeMode === 'Household' || activeMode === '6-digit code';
+
+    if (!clientHotmail.trim()) {
+      setClientError('Please enter your Hotmail address first.');
+      return false;
+    }
+    if (activeMode === 'Manual' && !activeOtp) {
+      setClientError('Please enter your 6-Digit OTP / Subject Code.');
+      return false;
+    }
+    if (!isPublicPreset && !activeSecurityOtp) {
+      setClientError('Please enter your 6-Digit Customer Access Security OTP code.');
+      return false;
+    }
+
+    setClientLoading(true);
+    setClientError('');
+    try {
+      const unlockPayload = {
+        hotmailEmail: clientHotmail.trim(),
+        ...(isPublicPreset ? {} : { customerOtp: activeSecurityOtp }),
+        ...(activeMode === 'Manual'
+          ? { shareOtp: activeOtp }
+          : { filterType: activeMode })
+      };
+      const custRes = await fetch(`${API_URL}/api/customers/unlock-inbox`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(unlockPayload)
+      });
+      const custData = await custRes.json();
+      if (custRes.ok) {
+        setClientShareInfo(custData.share);
+        const formatted = custData.emails.map(msg => {
+          const senderName = msg.sender?.emailAddress?.name || msg.sender?.emailAddress?.address || 'Unknown Sender';
+          const receivedDate = new Date(msg.receivedDateTime);
+          return {
+            id: msg.id,
+            sender: senderName,
+            subject: msg.subject || '(No Subject)',
+            preview: msg.bodyPreview || '',
+            body: msg.body?.content || 'No content',
+            time: receivedDate.toLocaleDateString() + ' ' + receivedDate.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }),
+          };
+        });
+        setClientEmails(formatted);
+        setShowSecurityGate(false);
+        setClientVerified(true);
+        return true;
+      } else {
+        setClientError(custData.error || 'Failed to unlock inbox.');
+        return false;
+      }
+    } catch (err) {
+      setClientError('Server error, please try again.');
+      return false;
+    } finally {
+      setClientLoading(false);
+    }
+  };
+
   const handleSecurityGateLogin = async (e) => {
     e.preventDefault();
     setClientLoading(true);
     setClientError('');
     try {
+      const trimmedOtp = securityOtp.trim();
       const res = await fetch(`${API_URL}/api/customers/verify`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ otp: securityOtp.trim() })
+        body: JSON.stringify({ otp: trimmedOtp })
       });
       const data = await res.json();
       if (res.ok) {
         setClientCustomerInfo(data.customer);
         setClientAssignedHotmails(data.customer.hotmailEmails || []);
         setIsSecurityVerified(true);
+        await unlockClientInbox(userFilterMode || 'Sign-in code', clientOtp, trimmedOtp);
       } else {
         setClientError(data.error || 'Invalid Customer Access Security OTP code.');
       }
@@ -451,80 +519,45 @@ export default function App() {
     }
   };
 
-  const handleClientLogin = async (e, modeOverride, otpOverride) => {
-    if (e && e.preventDefault) e.preventDefault();
-    const activeMode = modeOverride || userFilterMode || 'Manual';
-    const activeOtp = (otpOverride !== undefined ? otpOverride : clientOtp).trim();
+  const handleManualOtpProceed = (otpValue) => {
+    const val = (otpValue !== undefined ? otpValue : clientOtp).trim();
     if (!clientHotmail.trim()) {
       setClientError('Please enter your Hotmail address first.');
       return;
     }
-    if (activeMode === 'Manual' && !activeOtp) {
+    if (!val) {
       setClientError('Please enter your 6-Digit OTP / Subject Code.');
       return;
     }
-    setClientLoading(true);
     setClientError('');
-    try {
-      // 1. Try Customer Unlock Endpoint if Security Gate was used
-      if (clientCustomerInfo && securityOtp) {
-        const unlockPayload = {
-          customerOtp: securityOtp.trim(),
-          hotmailEmail: clientHotmail.trim(),
-          ...(activeMode === 'Manual'
-            ? { shareOtp: activeOtp }
-            : { filterType: activeMode })
-        };
-        const custRes = await fetch(`${API_URL}/api/customers/unlock-inbox`, {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify(unlockPayload)
-        });
-        const custData = await custRes.json();
-        if (custRes.ok) {
-          setClientShareInfo(custData.share);
-          const formatted = custData.emails.map(msg => {
-            const senderName = msg.sender?.emailAddress?.name || msg.sender?.emailAddress?.address || 'Unknown Sender';
-            const receivedDate = new Date(msg.receivedDateTime);
-            return {
-              id: msg.id,
-              sender: senderName,
-              subject: msg.subject || '(No Subject)',
-              preview: msg.bodyPreview || '',
-              body: msg.body?.content || 'No content',
-              time: receivedDate.toLocaleDateString() + ' ' + receivedDate.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }),
-            };
-          });
-          setClientEmails(formatted);
-          setClientVerified(true);
-          return;
-        } else {
-          setClientError(custData.error || 'Failed to unlock inbox.');
-          return;
-        }
-      }
+    if (isSecurityVerified && securityOtp.trim()) {
+      unlockClientInbox('Manual', val, securityOtp.trim());
+    } else {
+      setShowSecurityGate(true);
+    }
+  };
 
-      // 2. Fallback to single Hotmail share OTP verification
-      const res = await fetch(`${API_URL}/api/shares/verify`, {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ hotmailEmail: clientHotmail.trim(), otp: clientOtp.trim() })
-      });
-      const data = await res.json();
-      if (res.ok) {
-        setClientCustomerInfo(null);
-        setClientAssignedHotmails([]);
-        setClientShareInfo(data.share);
-        setClientVerified(true);
-        fetchClientEmails(data.share.hotmailEmail, data.share.otp);
+  const handleClientLogin = async (e) => {
+    if (e && e.preventDefault) e.preventDefault();
+    if (userFilterMode === 'Manual') {
+      handleManualOtpProceed(clientOtp);
+      return;
+    }
+    if (userFilterMode === 'Household' || userFilterMode === '6-digit code') {
+      await unlockClientInbox(userFilterMode);
+      return;
+    }
+    if (userFilterMode === 'Sign-in code') {
+      if (!clientHotmail.trim()) {
+        setClientError('Please enter your Hotmail address first.');
         return;
-      } else {
-        setClientError(data.error || 'Invalid login details.');
       }
-    } catch (err) {
-      setClientError('Server error, please try again.');
-    } finally {
-      setClientLoading(false);
+      if (isSecurityVerified && securityOtp.trim()) {
+        await unlockClientInbox('Sign-in code');
+      } else {
+        setClientError('');
+        setShowSecurityGate(true);
+      }
     }
   };
 
@@ -629,10 +662,26 @@ export default function App() {
 
   // --- CLIENT PORTAL RENDERING ---
   if (isClientPortal) {
-    if (!isSecurityVerified) {
+    if (!clientVerified && showSecurityGate) {
       return (
         <div className="auth-page-container">
           <div className="auth-card">
+            <div style={{ display: 'flex', justifyContent: 'flex-start', marginBottom: '6px' }}>
+              <button
+                type="button"
+                onClick={() => {
+                  setShowSecurityGate(false);
+                  setIsSecurityVerified(false);
+                  setSecurityOtp('');
+                  setClientCustomerInfo(null);
+                  setClientAssignedHotmails([]);
+                  setClientError('');
+                }}
+                style={{ background: 'none', border: 'none', color: 'var(--text-muted)', cursor: 'pointer', display: 'inline-flex', alignItems: 'center', gap: '5px', fontSize: '0.84rem', fontWeight: 600, padding: '4px 0' }}
+              >
+                <ArrowLeft size={15} /> Back
+              </button>
+            </div>
             <div style={{ width: '64px', height: '64px', backgroundColor: 'rgba(16, 185, 129, 0.1)', borderRadius: '50%', display: 'flex', alignItems: 'center', justifyContent: 'center', margin: '0 auto 20px' }}>
               <KeyRound size={32} color="var(--accent)" />
             </div>
@@ -670,30 +719,12 @@ export default function App() {
       return (
         <div className="auth-page-container">
           <div className="auth-card" style={{ position: 'relative' }}>
-            <div style={{ display: 'flex', justifyContent: 'flex-start', marginBottom: '6px' }}>
-              <button
-                type="button"
-                onClick={() => {
-                  setIsSecurityVerified(false);
-                  setSecurityOtp('');
-                  setClientCustomerInfo(null);
-                  setClientAssignedHotmails([]);
-                  setClientHotmail('');
-                  setClientOtp('');
-                  setUserFilterMode('');
-                  setClientError('');
-                }}
-                style={{ background: 'none', border: 'none', color: 'var(--text-muted)', cursor: 'pointer', display: 'inline-flex', alignItems: 'center', gap: '5px', fontSize: '0.84rem', fontWeight: 600, padding: '4px 0' }}
-              >
-                <ArrowLeft size={15} /> Back
-              </button>
-            </div>
             <div style={{ width: '64px', height: '64px', backgroundColor: 'rgba(16, 185, 129, 0.1)', borderRadius: '50%', display: 'flex', alignItems: 'center', justifyContent: 'center', margin: '0 auto 20px' }}>
               <Mail size={32} color="var(--accent)" />
             </div>
             <h1 style={{ fontSize: '1.5rem', marginBottom: '10px', color: 'var(--text-main)', fontWeight: '700' }}>User Portal</h1>
             <p style={{ color: 'var(--text-muted)', marginBottom: '20px', fontSize: '0.9rem' }}>
-              Welcome {clientCustomerInfo?.name}! Enter your Hotmail address and choose an option below.
+              Enter your Hotmail address and choose an option below.
             </p>
 
             <form onSubmit={handleClientLogin}>
@@ -720,10 +751,20 @@ export default function App() {
                       type="button"
                       disabled={clientLoading}
                       onClick={() => {
-                        setUserFilterMode(mode);
                         setClientError('');
-                        if (mode !== 'Manual') {
-                          handleClientLogin(null, mode);
+                        if (!clientHotmail.trim()) {
+                          setClientError('Please enter your Hotmail address first.');
+                          return;
+                        }
+                        setUserFilterMode(mode);
+                        if (mode === 'Household' || mode === '6-digit code') {
+                          unlockClientInbox(mode);
+                        } else if (mode === 'Sign-in code') {
+                          if (isSecurityVerified && securityOtp.trim()) {
+                            unlockClientInbox('Sign-in code');
+                          } else {
+                            setShowSecurityGate(true);
+                          }
                         }
                       }}
                       style={{
@@ -756,7 +797,7 @@ export default function App() {
                       setClientOtp(val);
                       if (clientError) setClientError('');
                       if (val.trim().length === 6 && clientHotmail.trim() && !clientLoading) {
-                        handleClientLogin(null, 'Manual', val);
+                        handleManualOtpProceed(val);
                       }
                     }}
                     disabled={clientLoading}
@@ -778,6 +819,11 @@ export default function App() {
 
     const clientBackToPortal = () => {
       setClientVerified(false);
+      setShowSecurityGate(false);
+      setIsSecurityVerified(false);
+      setSecurityOtp('');
+      setClientCustomerInfo(null);
+      setClientAssignedHotmails([]);
       setClientShareInfo(null);
       setClientEmails([]);
       setClientHotmail('');
@@ -817,7 +863,7 @@ export default function App() {
             <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '10px' }}>
               <div style={{ fontSize: '0.72rem', color: 'var(--text-muted)', textTransform: 'uppercase', fontWeight: '700', letterSpacing: '0.05em' }}>Messages ({clientEmails.length})</div>
               <button
-                onClick={() => handleClientLogin({ preventDefault: () => {} })}
+                onClick={() => unlockClientInbox(userFilterMode)}
                 disabled={clientLoading}
                 style={{ background: 'none', border: '1px solid var(--border-strong)', padding: '4px 10px', borderRadius: '6px', color: 'var(--accent)', cursor: clientLoading ? 'not-allowed' : 'pointer', fontSize: '0.72rem', fontWeight: '700', display: 'flex', alignItems: 'center', gap: '4px', transition: 'all 0.15s' }}
               >
