@@ -1,5 +1,6 @@
 import React, { useState, useEffect, useMemo, useRef, useCallback } from 'react';
 import { Mail, Search, Plus, Trash2, User, LogOut, ArrowLeft, Send, AlertCircle, CheckCircle2, Clock, Lock, KeyRound, RefreshCw, ShieldAlert, Users, Pencil } from 'lucide-react';
+import ChristmasBackground, { ChristmasHeader } from './ChristmasBackground';
 import './index.css';
 
 function EmailSkeleton() {
@@ -664,7 +665,9 @@ export default function App() {
   if (isClientPortal) {
     if (!clientVerified && showSecurityGate) {
       return (
-        <div className="auth-page-container">
+        <div className="auth-page-container auth-page-christmas">
+          <ChristmasBackground />
+          <ChristmasHeader />
           <div className="auth-card">
             <div style={{ display: 'flex', justifyContent: 'flex-start', marginBottom: '6px' }}>
               <button
@@ -717,7 +720,9 @@ export default function App() {
 
     if (!clientVerified) {
       return (
-        <div className="auth-page-container">
+        <div className="auth-page-container auth-page-christmas">
+          <ChristmasBackground />
+          <ChristmasHeader />
           <div className="auth-card" style={{ position: 'relative' }}>
             <div style={{ width: '64px', height: '64px', backgroundColor: 'rgba(16, 185, 129, 0.1)', borderRadius: '50%', display: 'flex', alignItems: 'center', justifyContent: 'center', margin: '0 auto 20px' }}>
               <Mail size={32} color="var(--accent)" />

@@ -93,6 +93,135 @@ body {
   -webkit-overflow-scrolling: touch;
 }
 
+.auth-page-container.auth-page-christmas {
+  position: relative;
+  flex-direction: column;
+  gap: 20px;
+  background: radial-gradient(circle at 50% 35%, #ffffff 0%, #faf8f2 55%, #f4f1e8 100%);
+}
+
+.auth-page-container.auth-page-christmas .auth-card {
+  position: relative;
+  z-index: 2;
+  margin: 0;
+}
+
+.christmas-bg-layer {
+  position: fixed;
+  inset: 0;
+  pointer-events: none;
+  z-index: 0;
+  overflow: hidden;
+}
+
+.christmas-lights-left {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 280px;
+  max-width: 38vw;
+  opacity: 0.9;
+}
+
+.christmas-lights-right {
+  position: absolute;
+  top: 0;
+  right: 0;
+  width: 280px;
+  max-width: 38vw;
+  opacity: 0.9;
+}
+
+.christmas-deco {
+  position: absolute;
+  opacity: 0.75;
+}
+
+.christmas-deco-1 {
+  bottom: 22%;
+  left: 5%;
+  width: 34px;
+  height: 34px;
+}
+
+.christmas-deco-2 {
+  top: 30%;
+  left: 12%;
+  width: 20px;
+  height: 20px;
+}
+
+.christmas-deco-3 {
+  top: 23%;
+  right: 13%;
+  width: 30px;
+  height: 30px;
+}
+
+.christmas-deco-4 {
+  top: 43%;
+  right: 5%;
+  width: 20px;
+  height: 20px;
+}
+
+.christmas-deco-5 {
+  bottom: 16%;
+  right: 6%;
+  width: 22px;
+  height: 22px;
+}
+
+.christmas-dot {
+  position: absolute;
+  width: 5px;
+  height: 5px;
+  border-radius: 50%;
+  opacity: 0.65;
+}
+
+.christmas-header {
+  position: relative;
+  z-index: 2;
+  text-align: center;
+  margin-top: 8px;
+  padding: 0 12px;
+}
+
+.christmas-bow {
+  width: 34px;
+  height: 20px;
+  margin: 0 auto 6px;
+  display: block;
+}
+
+.christmas-title {
+  font-family: Georgia, 'Times New Roman', serif;
+  font-size: 1.85rem;
+  font-weight: 400;
+  letter-spacing: 0.14em;
+  color: #2f3a34;
+  margin: 0 0 6px;
+}
+
+.christmas-subtitle {
+  font-family: Georgia, 'Times New Roman', serif;
+  font-style: italic;
+  font-size: 0.95rem;
+  color: #b49664;
+  margin: 0;
+}
+
+@media (max-width: 768px) {
+  .christmas-title {
+    font-size: 1.35rem;
+    letter-spacing: 0.1em;
+  }
+  .christmas-subtitle {
+    font-size: 0.84rem;
+  }
+}
+
 .auth-card {
   background: var(--bg-panel);
   padding: 44px 40px;
@@ -617,6 +746,135 @@ body {
   max-height: calc(100dvh - 32px);
   overflow-y: auto;
   -webkit-overflow-scrolling: touch;
+}
+
+.auth-page-container.auth-page-christmas {
+  position: relative;
+  flex-direction: column;
+  gap: 20px;
+  background: radial-gradient(circle at 50% 35%, #ffffff 0%, #faf8f2 55%, #f4f1e8 100%);
+}
+
+.auth-page-container.auth-page-christmas .auth-card {
+  position: relative;
+  z-index: 2;
+  margin: 0;
+}
+
+.christmas-bg-layer {
+  position: fixed;
+  inset: 0;
+  pointer-events: none;
+  z-index: 0;
+  overflow: hidden;
+}
+
+.christmas-lights-left {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 280px;
+  max-width: 38vw;
+  opacity: 0.9;
+}
+
+.christmas-lights-right {
+  position: absolute;
+  top: 0;
+  right: 0;
+  width: 280px;
+  max-width: 38vw;
+  opacity: 0.9;
+}
+
+.christmas-deco {
+  position: absolute;
+  opacity: 0.75;
+}
+
+.christmas-deco-1 {
+  bottom: 22%;
+  left: 5%;
+  width: 34px;
+  height: 34px;
+}
+
+.christmas-deco-2 {
+  top: 30%;
+  left: 12%;
+  width: 20px;
+  height: 20px;
+}
+
+.christmas-deco-3 {
+  top: 23%;
+  right: 13%;
+  width: 30px;
+  height: 30px;
+}
+
+.christmas-deco-4 {
+  top: 43%;
+  right: 5%;
+  width: 20px;
+  height: 20px;
+}
+
+.christmas-deco-5 {
+  bottom: 16%;
+  right: 6%;
+  width: 22px;
+  height: 22px;
+}
+
+.christmas-dot {
+  position: absolute;
+  width: 5px;
+  height: 5px;
+  border-radius: 50%;
+  opacity: 0.65;
+}
+
+.christmas-header {
+  position: relative;
+  z-index: 2;
+  text-align: center;
+  margin-top: 8px;
+  padding: 0 12px;
+}
+
+.christmas-bow {
+  width: 34px;
+  height: 20px;
+  margin: 0 auto 6px;
+  display: block;
+}
+
+.christmas-title {
+  font-family: Georgia, 'Times New Roman', serif;
+  font-size: 1.85rem;
+  font-weight: 400;
+  letter-spacing: 0.14em;
+  color: #2f3a34;
+  margin: 0 0 6px;
+}
+
+.christmas-subtitle {
+  font-family: Georgia, 'Times New Roman', serif;
+  font-style: italic;
+  font-size: 0.95rem;
+  color: #b49664;
+  margin: 0;
+}
+
+@media (max-width: 768px) {
+  .christmas-title {
+    font-size: 1.35rem;
+    letter-spacing: 0.1em;
+  }
+  .christmas-subtitle {
+    font-size: 0.84rem;
+  }
 }
 
 @keyframes slideUp {
