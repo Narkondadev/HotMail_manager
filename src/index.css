@@ -118,58 +118,72 @@ body {
   position: absolute;
   top: 0;
   left: 0;
-  width: 280px;
-  max-width: 38vw;
-  opacity: 0.9;
+  width: 340px;
+  max-width: 40vw;
+  opacity: 0.92;
 }
 
 .christmas-lights-right {
   position: absolute;
   top: 0;
   right: 0;
-  width: 280px;
-  max-width: 38vw;
-  opacity: 0.9;
+  width: 340px;
+  max-width: 40vw;
+  opacity: 0.92;
 }
 
 .christmas-deco {
   position: absolute;
-  opacity: 0.75;
+  opacity: 0.85;
 }
 
-.christmas-deco-1 {
-  bottom: 22%;
-  left: 5%;
-  width: 34px;
-  height: 34px;
-}
-
-.christmas-deco-2 {
+.christmas-deco-left-star {
   top: 30%;
-  left: 12%;
+  left: 12.5%;
   width: 20px;
   height: 20px;
 }
 
-.christmas-deco-3 {
-  top: 23%;
-  right: 13%;
-  width: 30px;
-  height: 30px;
+.christmas-deco-left-spark {
+  top: 34.5%;
+  left: 9.2%;
+  width: 11px;
+  height: 11px;
 }
 
-.christmas-deco-4 {
+.christmas-snowflake-left {
+  bottom: 20%;
+  left: 5%;
+  width: 38px;
+  height: 38px;
+}
+
+.christmas-snowflake-right {
+  top: 22.5%;
+  right: 13.5%;
+  width: 32px;
+  height: 32px;
+}
+
+.christmas-deco-right-star {
   top: 43%;
   right: 5%;
   width: 20px;
   height: 20px;
 }
 
-.christmas-deco-5 {
-  bottom: 16%;
+.christmas-deco-right-burst {
+  bottom: 16.5%;
   right: 6%;
   width: 22px;
   height: 22px;
+}
+
+.christmas-deco-right-spark {
+  bottom: 11%;
+  right: 9.2%;
+  width: 12px;
+  height: 12px;
 }
 
 .christmas-dot {
@@ -177,39 +191,69 @@ body {
   width: 5px;
   height: 5px;
   border-radius: 50%;
-  opacity: 0.65;
+  opacity: 0.7;
 }
 
 .christmas-header {
   position: relative;
   z-index: 2;
   text-align: center;
-  margin-top: 8px;
+  margin-top: 4px;
   padding: 0 12px;
 }
 
+.christmas-header-top {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 24px;
+  margin-bottom: 2px;
+}
+
+.christmas-header-accent-left {
+  width: 48px;
+  height: 34px;
+}
+
+.christmas-header-accent-right {
+  width: 32px;
+  height: 28px;
+}
+
 .christmas-bow {
-  width: 34px;
-  height: 20px;
-  margin: 0 auto 6px;
+  width: 42px;
+  height: 22px;
   display: block;
 }
 
 .christmas-title {
   font-family: Georgia, 'Times New Roman', serif;
-  font-size: 1.85rem;
+  font-size: 1.95rem;
   font-weight: 400;
   letter-spacing: 0.14em;
   color: #2f3a34;
   margin: 0 0 6px;
 }
 
+.christmas-subtitle-row {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+}
+
 .christmas-subtitle {
   font-family: Georgia, 'Times New Roman', serif;
   font-style: italic;
-  font-size: 0.95rem;
+  font-size: 0.96rem;
   color: #b49664;
   margin: 0;
+}
+
+.christmas-sprig {
+  width: 34px;
+  height: 28px;
+  flex-shrink: 0;
 }
 
 @media (max-width: 768px) {
@@ -773,58 +817,72 @@ body {
   position: absolute;
   top: 0;
   left: 0;
-  width: 280px;
-  max-width: 38vw;
-  opacity: 0.9;
+  width: 340px;
+  max-width: 40vw;
+  opacity: 0.92;
 }
 
 .christmas-lights-right {
   position: absolute;
   top: 0;
   right: 0;
-  width: 280px;
-  max-width: 38vw;
-  opacity: 0.9;
+  width: 340px;
+  max-width: 40vw;
+  opacity: 0.92;
 }
 
 .christmas-deco {
   position: absolute;
-  opacity: 0.75;
+  opacity: 0.85;
 }
 
-.christmas-deco-1 {
-  bottom: 22%;
-  left: 5%;
-  width: 34px;
-  height: 34px;
-}
-
-.christmas-deco-2 {
+.christmas-deco-left-star {
   top: 30%;
-  left: 12%;
+  left: 12.5%;
   width: 20px;
   height: 20px;
 }
 
-.christmas-deco-3 {
-  top: 23%;
-  right: 13%;
-  width: 30px;
-  height: 30px;
+.christmas-deco-left-spark {
+  top: 34.5%;
+  left: 9.2%;
+  width: 11px;
+  height: 11px;
 }
 
-.christmas-deco-4 {
+.christmas-snowflake-left {
+  bottom: 20%;
+  left: 5%;
+  width: 38px;
+  height: 38px;
+}
+
+.christmas-snowflake-right {
+  top: 22.5%;
+  right: 13.5%;
+  width: 32px;
+  height: 32px;
+}
+
+.christmas-deco-right-star {
   top: 43%;
   right: 5%;
   width: 20px;
   height: 20px;
 }
 
-.christmas-deco-5 {
-  bottom: 16%;
+.christmas-deco-right-burst {
+  bottom: 16.5%;
   right: 6%;
   width: 22px;
   height: 22px;
+}
+
+.christmas-deco-right-spark {
+  bottom: 11%;
+  right: 9.2%;
+  width: 12px;
+  height: 12px;
 }
 
 .christmas-dot {
@@ -832,39 +890,69 @@ body {
   width: 5px;
   height: 5px;
   border-radius: 50%;
-  opacity: 0.65;
+  opacity: 0.7;
 }
 
 .christmas-header {
   position: relative;
   z-index: 2;
   text-align: center;
-  margin-top: 8px;
+  margin-top: 4px;
   padding: 0 12px;
 }
 
+.christmas-header-top {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 24px;
+  margin-bottom: 2px;
+}
+
+.christmas-header-accent-left {
+  width: 48px;
+  height: 34px;
+}
+
+.christmas-header-accent-right {
+  width: 32px;
+  height: 28px;
+}
+
 .christmas-bow {
-  width: 34px;
-  height: 20px;
-  margin: 0 auto 6px;
+  width: 42px;
+  height: 22px;
   display: block;
 }
 
 .christmas-title {
   font-family: Georgia, 'Times New Roman', serif;
-  font-size: 1.85rem;
+  font-size: 1.95rem;
   font-weight: 400;
   letter-spacing: 0.14em;
   color: #2f3a34;
   margin: 0 0 6px;
 }
 
+.christmas-subtitle-row {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+}
+
 .christmas-subtitle {
   font-family: Georgia, 'Times New Roman', serif;
   font-style: italic;
-  font-size: 0.95rem;
+  font-size: 0.96rem;
   color: #b49664;
   margin: 0;
+}
+
+.christmas-sprig {
+  width: 34px;
+  height: 28px;
+  flex-shrink: 0;
 }
 
 @media (max-width: 768px) {
