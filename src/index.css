@@ -96,6 +96,9 @@ body {
 .auth-page-container.auth-page-christmas {
   position: relative;
   flex-direction: column;
+  justify-content: flex-start;
+  align-items: center;
+  padding-top: 26px;
   gap: 20px;
   background: radial-gradient(circle at 50% 35%, #ffffff 0%, #faf8f2 55%, #f4f1e8 100%);
 }
@@ -103,7 +106,7 @@ body {
 .auth-page-container.auth-page-christmas .auth-card {
   position: relative;
   z-index: 2;
-  margin: 0;
+  margin: auto 0;
 }
 
 .christmas-bg-layer {
@@ -198,7 +201,7 @@ body {
   position: relative;
   z-index: 2;
   text-align: center;
-  margin-top: 4px;
+  margin-top: 0;
   padding: 0 12px;
 }
 
@@ -795,6 +798,9 @@ body {
 .auth-page-container.auth-page-christmas {
   position: relative;
   flex-direction: column;
+  justify-content: flex-start;
+  align-items: center;
+  padding-top: 26px;
   gap: 20px;
   background: radial-gradient(circle at 50% 35%, #ffffff 0%, #faf8f2 55%, #f4f1e8 100%);
 }
@@ -802,7 +808,7 @@ body {
 .auth-page-container.auth-page-christmas .auth-card {
   position: relative;
   z-index: 2;
-  margin: 0;
+  margin: auto 0;
 }
 
 .christmas-bg-layer {
@@ -897,7 +903,7 @@ body {
   position: relative;
   z-index: 2;
   text-align: center;
-  margin-top: 4px;
+  margin-top: 0;
   padding: 0 12px;
 }
 
