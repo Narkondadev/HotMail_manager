@@ -25,7 +25,7 @@ export function ChristmasHeader() {
         </svg>
       </div>
 
-      <h2 className="christmas-title">MERRY CHRISTMAS</h2>
+      <h2 className="christmas-title">HAPPY NEW YEAR</h2>
 
       <div className="christmas-subtitle-row">
         <p className="christmas-subtitle">Wishing you a peaceful holiday season</p>
